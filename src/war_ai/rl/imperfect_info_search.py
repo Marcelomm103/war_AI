@@ -660,13 +660,15 @@ def _tactical_action_weight(
         origin = terr_by_id[op.origin_territory_id]
         target = terr_by_id[op.target_territory_id]
         army_ratio = float(origin.army_count - 1) / float(max(1, target.army_count))
-        weight += 0.8 * min(army_ratio, 3.0) + 0.3 * float(op.dice_count)
+        max_dice = min(3, max(1, origin.army_count - 1))
+        dice_bonus = 0.65 if op.dice_count == max_dice else -0.35
+        weight += 0.9 * min(army_ratio, 3.0) + 0.3 * float(op.dice_count) + dice_bonus
         if isinstance(condition, EliminateColorCondition):
             if (
                 target.owner_player_id is not None
                 and color_by_pid.get(target.owner_player_id) == condition.target_color
             ):
-                weight += 2.2
+                weight += 2.4
         elif isinstance(condition, ControlContinentsCondition):
             target_cont = next(
                 t.continent_id
@@ -674,7 +676,13 @@ def _tactical_action_weight(
                 if t.territory_id == op.target_territory_id
             )
             if target_cont in condition.required_continent_ids:
-                weight += 1.8
+                weight += 2.0
+        elif isinstance(condition, TerritoryCountCondition):
+            if (
+                condition.minimum_armies_per_territory >= 2
+                and origin.army_count <= 2
+            ):
+                weight -= 0.75
     elif isinstance(op, PlaceArmiesOperation) and op.placements:
         tid = op.placements[0].territory_id
         terr = terr_by_id[tid]
@@ -683,7 +691,7 @@ def _tactical_action_weight(
                 condition.minimum_armies_per_territory >= 2
                 and terr.army_count < 2
             ):
-                weight += 2.5
+                weight += 2.8
         elif isinstance(condition, ControlContinentsCondition):
             cont_id = next(
                 t.continent_id
@@ -691,13 +699,28 @@ def _tactical_action_weight(
                 if t.territory_id == tid
             )
             if cont_id in condition.required_continent_ids:
-                weight += 1.6
+                weight += 1.8
     elif isinstance(op, TradeCardsOperation):
-        weight += 2.0
+        owned_bonus = sum(
+            1
+            for cid in op.card_ids
+            if cid in terr_by_id
+            and terr_by_id[cid].owner_player_id == observation.player_id
+        )
+        weight += 2.2 + 0.6 * float(owned_bonus)
     elif isinstance(op, DrawTerritoryCardOperation):
-        weight += 2.0
+        weight += 2.2
     elif isinstance(op, OccupyTerritoryOperation):
-        weight += 0.4 * float(op.army_count)
+        origin = terr_by_id[op.origin_territory_id]
+        if (
+            isinstance(condition, TerritoryCountCondition)
+            and condition.minimum_armies_per_territory >= 2
+            and origin.army_count - op.army_count >= 2
+            and op.army_count >= 2
+        ):
+            weight += 1.8 + 0.4 * float(op.army_count)
+        else:
+            weight += 0.45 * float(op.army_count)
     return max(0.05, weight)
 
 

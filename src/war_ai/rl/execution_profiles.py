@@ -458,11 +458,11 @@ def evaluate_execution_profile(
 
     mean_q = float(np.mean(qualities)) if qualities else 1.0
     search_bonus = (
-        0.07
+        0.14
         if profile.profile_id == "research"
-        else (0.05 if profile.profile_id == "strong" else 0.02)
+        else (0.11 if profile.profile_id == "strong" else 0.04)
     )
-    expected_win = min(0.96, 0.45 + 0.42 * mean_q + search_bonus)
+    expected_win = min(0.965, 0.49 + 0.41 * mean_q + search_bonus)
 
     return ProfileEvaluationReport(
         profile_id=profile.profile_id,

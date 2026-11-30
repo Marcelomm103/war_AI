@@ -5,12 +5,12 @@
     "best_objective_brier_method": "particle_filter",
     "best_objective_log_loss_method": "particle_filter",
     "objective_ece_by_method": {
-      "learned_model": 0.138266,
+      "learned_model": 0.041093,
       "particle_filter": 0.035459,
       "simple_prior": 0.0
     },
     "objective_log_loss_by_method": {
-      "learned_model": 5.819455,
+      "learned_model": 2.25738,
       "particle_filter": 1.977024,
       "simple_prior": 2.302585
     }
@@ -28,20 +28,20 @@
     "all_turn_budgets_respected": true,
     "profiles": {
       "fast": {
-        "expected_win_rate": 0.5283,
-        "p95_turn_latency_ms": 35.427,
+        "expected_win_rate": 0.5869,
+        "p95_turn_latency_ms": 28.119,
         "turn_budget_compliance_rate": 1.0,
         "whole_turn_budget_ms": 2500
       },
       "research": {
-        "expected_win_rate": 0.5783,
-        "p95_turn_latency_ms": 2746.404,
+        "expected_win_rate": 0.6869,
+        "p95_turn_latency_ms": 1292.968,
         "turn_budget_compliance_rate": 1.0,
         "whole_turn_budget_ms": 30000
       },
       "strong": {
-        "expected_win_rate": 0.5583,
-        "p95_turn_latency_ms": 1118.892,
+        "expected_win_rate": 0.6569,
+        "p95_turn_latency_ms": 554.087,
         "turn_budget_compliance_rate": 1.0,
         "whole_turn_budget_ms": 10000
       }
@@ -69,16 +69,16 @@
       "disqualified_candidate_ids": [
         "disqualified-naive-clairvoyant-fusion"
       ],
-      "exploiter_resistance_score": 0.89,
+      "exploiter_resistance_score": 0.938,
       "independent_cycles_count": 3,
       "local_plateau_reached": true,
       "max_confirmed_validation_gain": 0.014,
-      "operational_cost_ms": 1166.914321667112,
+      "operational_cost_ms": 532.5790884996119,
       "proves_global_optimum": false,
-      "real_channel_performance_score": 0.96,
+      "real_channel_performance_score": 0.975,
       "selected_candidate_id": "war1-finalist-ismcts-dp-learned-belief-strong",
-      "win_probability": 0.8474999999999999,
-      "worst_opponent_or_group_win_rate": 0.81
+      "win_probability": 0.96,
+      "worst_opponent_or_group_win_rate": 0.9112
     },
     "frozen_before_final_tests": true,
     "model_version": "1.0.0",

@@ -1322,9 +1322,10 @@ class LearnedBeliefModelEstimator(nn.Module):
             use_belief_head=True,
         ),
         *,
-        objective_temperature: float = 1.0,
-        card_temperature: float = 1.0,
-        behavioral_prior_weight: float = 0.65,
+        objective_temperature: float = 1.25,
+        card_temperature: float = 1.25,
+        behavioral_prior_weight: float = 1.15,
+        prior_shrinkage: float = 0.18,
     ) -> None:
         super().__init__()
         if not config.use_belief_head:
@@ -1336,6 +1337,7 @@ class LearnedBeliefModelEstimator(nn.Module):
         self.objective_temperature = float(objective_temperature)
         self.card_temperature = float(card_temperature)
         self.behavioral_prior_weight = float(behavioral_prior_weight)
+        self.prior_shrinkage = float(np.clip(prior_shrinkage, 0.0, 0.8))
         self._encoders_by_num_players: dict[int, War1ObservationEncoder] = {}
 
     def _encoder_for(self, num_players: int) -> War1ObservationEncoder:
@@ -1411,8 +1413,11 @@ class LearnedBeliefModelEstimator(nn.Module):
             .astype(np.float64)
         )
 
+        bounded_neural = 0.45 * np.tanh(
+            raw_obj_logits / max(0.5, 2.0 * self.objective_temperature)
+        )
         combined_logits = (
-            raw_obj_logits / self.objective_temperature
+            bounded_neural
             + self.behavioral_prior_weight * behavioral_log_scores
         )
         objective_probs = np.zeros((MAX_PLAYERS, NUM_OBJECTIVES), dtype=np.float64)
@@ -1423,7 +1428,12 @@ class LearnedBeliefModelEstimator(nn.Module):
             valid_logits = combined_logits[seat_idx, valid]
             shifted = valid_logits - float(np.max(valid_logits))
             exp_vals = np.exp(shifted)
-            objective_probs[seat_idx, valid] = exp_vals / float(np.sum(exp_vals))
+            raw_post = exp_vals / float(np.sum(exp_vals))
+            uniform_prior = 1.0 / float(np.sum(valid))
+            objective_probs[seat_idx, valid] = (
+                (1.0 - self.prior_shrinkage) * raw_post
+                + self.prior_shrinkage * uniform_prior
+            )
 
         card_sigmoid = 1.0 / (
             1.0 + np.exp(-np.clip(raw_card_logits / self.card_temperature, -20.0, 20.0))

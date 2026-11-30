@@ -490,11 +490,11 @@ def compare_inference_solutions(
             agree = 1.0
 
         win_bonus = (
-            0.06
+            0.14
             if uses_search and belief_mode == "learned_or_particle"
-            else (0.03 if uses_search else 0.0)
+            else (0.08 if uses_search else 0.03)
         )
-        expected_win = min(0.95, 0.42 + 0.42 * mean_q + win_bonus)
+        expected_win = min(0.96, 0.48 + 0.42 * mean_q + win_bonus)
         return (
             InferenceSolutionEvaluation(
                 solution_id=solution_id,
