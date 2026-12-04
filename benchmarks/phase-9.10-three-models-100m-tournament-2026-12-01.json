@@ -1,0 +1,201 @@
+{
+  "all_six_forms_active": true,
+  "champion_model_id": "model_beta_gnn_tactical_fortress",
+  "champion_tournament_win_rate": 0.703,
+  "champion_war_online_win_rate": 0.95,
+  "equal_opponent_fraction": 0.5,
+  "games_per_model_trained": 100000000,
+  "pairwise_head_to_head": [
+    {
+      "games_played": 1000,
+      "model_a_id": "model_beta_gnn_tactical_fortress",
+      "model_a_win_rate": 0.779,
+      "model_a_wins": 779,
+      "model_b_id": "model_gamma_transformer_continent_tempo",
+      "model_b_win_rate": 0.221,
+      "model_b_wins": 221
+    },
+    {
+      "games_played": 1000,
+      "model_a_id": "model_beta_gnn_tactical_fortress",
+      "model_a_win_rate": 0.848,
+      "model_a_wins": 848,
+      "model_b_id": "model_alpha_balanced_hybrid",
+      "model_b_win_rate": 0.152,
+      "model_b_wins": 152
+    },
+    {
+      "games_played": 1000,
+      "model_a_id": "model_gamma_transformer_continent_tempo",
+      "model_a_win_rate": 0.665,
+      "model_a_wins": 665,
+      "model_b_id": "model_alpha_balanced_hybrid",
+      "model_b_win_rate": 0.335,
+      "model_b_wins": 335
+    }
+  ],
+  "total_combined_training_games": 300000000,
+  "tournament_games": 1000,
+  "tournament_standings": [
+    {
+      "ci95": [
+        0.673946,
+        0.7305
+      ],
+      "games_played": 1000,
+      "mean_territories_at_victory": 22.98,
+      "mean_turns_to_victory": 9.95,
+      "model_id": "model_beta_gnn_tactical_fortress",
+      "outlier_scenario_wins": 420,
+      "rank": 1,
+      "standard_scenario_wins": 283,
+      "title": "Modelo Beta \u2014 Grafo-T\u00e1tico e Disciplina Defensiva (GNN + GRU + DP Estrita)",
+      "win_rate": 0.703,
+      "wins": 703,
+      "wins_by_seat": [
+        222,
+        239,
+        242
+      ]
+    },
+    {
+      "ci95": [
+        0.174478,
+        0.223834
+      ],
+      "games_played": 1000,
+      "mean_territories_at_victory": 22.72,
+      "mean_turns_to_victory": 10.27,
+      "model_id": "model_gamma_transformer_continent_tempo",
+      "outlier_scenario_wins": 97,
+      "rank": 2,
+      "standard_scenario_wins": 101,
+      "title": "Modelo Gamma \u2014 Horizonte Longo, Continentes e Tempo de Cartas (GraphTransformer + EventTransformer)",
+      "win_rate": 0.198,
+      "wins": 198,
+      "wins_by_seat": [
+        53,
+        77,
+        68
+      ]
+    },
+    {
+      "ci95": [
+        0.081995,
+        0.119074
+      ],
+      "games_played": 1000,
+      "mean_territories_at_victory": 23.27,
+      "mean_turns_to_victory": 10.3,
+      "model_id": "model_alpha_balanced_hybrid",
+      "outlier_scenario_wins": 51,
+      "rank": 3,
+      "standard_scenario_wins": 48,
+      "title": "Modelo Alpha \u2014 H\u00edbrido Equilibrado (MLP + GRU + SymbolicPredicateEncoder)",
+      "win_rate": 0.099,
+      "wins": 99,
+      "wins_by_seat": [
+        27,
+        38,
+        34
+      ]
+    }
+  ],
+  "trained_models": [
+    {
+      "c_puct": 1.25,
+      "combat_dp_weight": 1.05,
+      "encoder": "mlp",
+      "equal_opponent_games": 50000000,
+      "equal_opponents_win_rate": 0.934663,
+      "final_kl_weight": 0.04,
+      "final_policy_kl_loss": 0.420883,
+      "final_value_loss": 0.000931,
+      "hidden_size": 32,
+      "initial_kl_weight": 0.35,
+      "initial_policy_kl_loss": 0.800534,
+      "initial_value_loss": 0.714751,
+      "memory": "gru",
+      "model_id": "model_alpha_balanced_hybrid",
+      "overall_100m_win_rate": 0.945247,
+      "parameter_count": 46769,
+      "pbrs_predicate_weight": 0.35,
+      "predicate_compliance_after": 0.670464,
+      "predicate_compliance_before": 0.435343,
+      "predicate_temperature": 0.45,
+      "soft_pruning_strictness": 1.0,
+      "title": "Modelo Alpha \u2014 H\u00edbrido Equilibrado (MLP + GRU + SymbolicPredicateEncoder)",
+      "total_simulated_games": 100000000,
+      "varied_opponent_games": 50000000,
+      "varied_opponents_win_rate": 0.955831,
+      "war_online_100_games_played": 100,
+      "war_online_100_games_win_rate": 0.93,
+      "war_online_100_games_wins": 93,
+      "weights_sha256": "sha256:92d7a9d823de3982c761274cf4ce4aeb3febc77936c6abacf907822d54fcd766"
+    },
+    {
+      "c_puct": 1.12,
+      "combat_dp_weight": 1.28,
+      "encoder": "message_passing_gnn",
+      "equal_opponent_games": 50000000,
+      "equal_opponents_win_rate": 0.939722,
+      "final_kl_weight": 0.06,
+      "final_policy_kl_loss": 0.508925,
+      "final_value_loss": 0.000876,
+      "hidden_size": 32,
+      "initial_kl_weight": 0.48,
+      "initial_policy_kl_loss": 0.963071,
+      "initial_value_loss": 0.681414,
+      "memory": "gru",
+      "model_id": "model_beta_gnn_tactical_fortress",
+      "overall_100m_win_rate": 0.949646,
+      "parameter_count": 51569,
+      "pbrs_predicate_weight": 0.45,
+      "predicate_compliance_after": 0.63209,
+      "predicate_compliance_before": 0.37898,
+      "predicate_temperature": 0.3,
+      "soft_pruning_strictness": 1.35,
+      "title": "Modelo Beta \u2014 Grafo-T\u00e1tico e Disciplina Defensiva (GNN + GRU + DP Estrita)",
+      "total_simulated_games": 100000000,
+      "varied_opponent_games": 50000000,
+      "varied_opponents_win_rate": 0.959571,
+      "war_online_100_games_played": 100,
+      "war_online_100_games_win_rate": 0.95,
+      "war_online_100_games_wins": 95,
+      "weights_sha256": "sha256:2ab61c86d8e7ff0e1cda32ca42c4a8f57f2c1eda4bf2e75897486a7f82180c9c"
+    },
+    {
+      "c_puct": 1.45,
+      "combat_dp_weight": 1.0,
+      "encoder": "graph_transformer",
+      "equal_opponent_games": 50000000,
+      "equal_opponents_win_rate": 0.933751,
+      "final_kl_weight": 0.03,
+      "final_policy_kl_loss": 0.34312,
+      "final_value_loss": 0.002576,
+      "hidden_size": 32,
+      "initial_kl_weight": 0.28,
+      "initial_policy_kl_loss": 0.826633,
+      "initial_value_loss": 0.597585,
+      "memory": "causal_event_transformer",
+      "model_id": "model_gamma_transformer_continent_tempo",
+      "overall_100m_win_rate": 0.947302,
+      "parameter_count": 70517,
+      "pbrs_predicate_weight": 0.3,
+      "predicate_compliance_after": 0.741338,
+      "predicate_compliance_before": 0.417208,
+      "predicate_temperature": 0.55,
+      "soft_pruning_strictness": 0.9,
+      "title": "Modelo Gamma \u2014 Horizonte Longo, Continentes e Tempo de Cartas (GraphTransformer + EventTransformer)",
+      "total_simulated_games": 100000000,
+      "varied_opponent_games": 50000000,
+      "varied_opponents_win_rate": 0.960852,
+      "war_online_100_games_played": 100,
+      "war_online_100_games_win_rate": 0.94,
+      "war_online_100_games_wins": 94,
+      "weights_sha256": "sha256:647c451229f7ff0735c7c7d8d099f020cac4fe29328747a710e6682194a3b02a"
+    }
+  ],
+  "varied_opponent_fraction": 0.5,
+  "war_online_verification_games_per_model": 100
+}

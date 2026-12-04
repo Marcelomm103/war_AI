@@ -33,6 +33,12 @@ from .agent import (
 from .experimental_axes import EncoderAxis, MemoryAxis
 from .losses import joint_action_log_prob, masked_log_softmax
 from .memory import RecurrentState
+from .predicates import (
+    NUM_GLOBAL_PREDICATE_FEATURES,
+    NUM_TERRITORY_PREDICATE_FEATURES,
+    SymbolicPredicateEncoder,
+    extract_symbolic_predicate_features,
+)
 
 NUM_TERRITORIES = len(WAR1_BOARD_SPEC.map.territories)
 NUM_CONTINENTS = len(WAR1_BOARD_SPEC.map.continents)
@@ -112,6 +118,9 @@ class StructuredArchitectureInputs:
     event_type_indices: Tensor
     event_actor_indices: Tensor
     event_mask: Tensor
+    predicate_global_features: Tensor | None = None
+    predicate_territory_features: Tensor | None = None
+    priority_indices: Tensor | None = None
 
     def __post_init__(self) -> None:
         batch_size = self.global_features.shape[0]
@@ -188,6 +197,23 @@ class StructuredArchitectureInputs:
                 repeats, dim=0
             ),
             event_mask=self.event_mask.repeat_interleave(repeats, dim=0),
+            predicate_global_features=(
+                self.predicate_global_features.repeat_interleave(repeats, dim=0)
+                if self.predicate_global_features is not None
+                else None
+            ),
+            predicate_territory_features=(
+                self.predicate_territory_features.repeat_interleave(
+                    repeats, dim=0
+                )
+                if self.predicate_territory_features is not None
+                else None
+            ),
+            priority_indices=(
+                self.priority_indices.repeat_interleave(repeats, dim=0)
+                if self.priority_indices is not None
+                else None
+            ),
         )
 
 
@@ -205,6 +231,7 @@ class ArchitectureConfig:
     phase_conditioned_heads: bool = True
     use_objective_and_card_encoder: bool = True
     use_belief_head: bool = True
+    use_predicate_encoder: bool = False
     token_vocab_size: int = FULL_GAME_INTENT_VOCAB_SIZE
     end_token_id: int = FULL_GAME_INTENT_END_TOKEN
 
@@ -295,12 +322,25 @@ def extract_architecture_inputs(
     event_types = np.zeros((batch_size, max_history_events), dtype=np.int64)
     event_actors = np.zeros((batch_size, max_history_events), dtype=np.int64)
     event_mask = np.zeros((batch_size, max_history_events), dtype=np.bool_)
+    pred_global = np.zeros(
+        (batch_size, NUM_GLOBAL_PREDICATE_FEATURES),
+        dtype=np.float32,
+    )
+    pred_terr = np.zeros(
+        (batch_size, NUM_TERRITORIES, NUM_TERRITORY_PREDICATE_FEATURES),
+        dtype=np.float32,
+    )
+    priority_indices = np.zeros((batch_size,), dtype=np.int64)
 
     for batch_idx, obs in enumerate(obs_list):
         global_rows.append(extract_player_observation_features(obs))
         engine_obs = obs["engine_observation"]
         if engine_obs is None:
             raise ValueError("Observation requires a non-null engine_observation.")
+        sym_pred = extract_symbolic_predicate_features(engine_obs)
+        pred_global[batch_idx] = sym_pred.global_predicate_features
+        pred_terr[batch_idx] = sym_pred.territory_predicate_features
+        priority_indices[batch_idx] = sym_pred.priority_index
         public_state = engine_obs.public_state
         private_state = engine_obs.private_state
         focal_id = engine_obs.player_id
@@ -426,6 +466,21 @@ def extract_architecture_inputs(
         event_mask=torch.tensor(
             event_mask,
             dtype=torch.bool,
+            device=device,
+        ),
+        predicate_global_features=torch.tensor(
+            pred_global,
+            dtype=torch.float32,
+            device=device,
+        ),
+        predicate_territory_features=torch.tensor(
+            pred_terr,
+            dtype=torch.float32,
+            device=device,
+        ),
+        priority_indices=torch.tensor(
+            priority_indices,
+            dtype=torch.long,
             device=device,
         ),
     )
@@ -879,6 +934,11 @@ class WarArchitectureModel(nn.Module):
             if config.use_objective_and_card_encoder
             else None
         )
+        self.predicate_encoder: SymbolicPredicateEncoder | None = (
+            SymbolicPredicateEncoder(hidden_size)
+            if config.use_predicate_encoder
+            else None
+        )
         self._state_gru: nn.GRU | None = None
         self._state_lstm: nn.LSTM | None = None
         self.event_transformer: CausalEventTransformer | None = None
@@ -942,6 +1002,18 @@ class WarArchitectureModel(nn.Module):
                 inputs.objective_indices,
                 inputs.hand_card_features,
                 inputs.owned_card_territory_mask,
+            )
+
+        if (
+            self.predicate_encoder is not None
+            and inputs.predicate_global_features is not None
+            and inputs.predicate_territory_features is not None
+            and inputs.priority_indices is not None
+        ):
+            encoded = encoded + self.predicate_encoder(
+                inputs.predicate_global_features,
+                inputs.predicate_territory_features,
+                inputs.priority_indices,
             )
 
         next_recurrent: RecurrentState | None = None

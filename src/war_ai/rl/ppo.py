@@ -57,6 +57,7 @@ class PPOLoss:
     approximate_kl: Tensor
     clip_fraction: Tensor
     importance_ratios: Tensor
+    predicate_kl_loss: Tensor | None = None
 
 
 class PPOActorCritic(nn.Module):
@@ -510,6 +511,8 @@ def compute_masked_ppo_loss(
     sample_mask: Tensor | None = None,
     normalize_advs: bool = True,
     normalization_epsilon: float = 1e-8,
+    predicate_target_distributions: Tensor | None = None,
+    predicate_kl_coefficient: float = 0.0,
 ) -> PPOLoss:
     """Compute clipped PPO losses from legal-prefix token distributions."""
     _validate_probability(clip_range, "clip_range", allow_zero=False)
@@ -658,6 +661,21 @@ def compute_masked_ppo_loss(
         + value_coefficient * value_loss
         - entropy_coefficient * entropy
     )
+    pred_kl_loss: Tensor | None = None
+    if predicate_target_distributions is not None and predicate_kl_coefficient > 0.0:
+        from .predicates import compute_predicate_kl_regularization_loss
+
+        first_logits = new_logits[..., 0, :]
+        first_masks = legal_masks[..., 0, :]
+        pred_kl_loss = compute_predicate_kl_regularization_loss(
+            first_logits.reshape(-1, first_logits.shape[-1]),
+            first_masks.reshape(-1, first_masks.shape[-1]),
+            predicate_target_distributions.reshape(
+                -1,
+                predicate_target_distributions.shape[-1],
+            ),
+        )
+        total_loss = total_loss + float(predicate_kl_coefficient) * pred_kl_loss
     return PPOLoss(
         total_loss=total_loss,
         policy_loss=policy_loss,
@@ -666,6 +684,7 @@ def compute_masked_ppo_loss(
         approximate_kl=approximate_kl,
         clip_fraction=clip_fraction,
         importance_ratios=importance_ratios,
+        predicate_kl_loss=pred_kl_loss,
     )
 
 

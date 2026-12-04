@@ -240,6 +240,71 @@ def build_default_curriculum() -> CurriculumPlan:
     )
 
 
+def build_predicate_curriculum() -> CurriculumPlan:
+    """Create a 4-stage curriculum incorporating all Notas.md strategic predicates."""
+    return CurriculumPlan(
+        stages=(
+            CurriculumStage(
+                stage_id="tactical-microtasks",
+                complexity=0,
+                scenario_kind="tactical",
+                scenario_ids=_TACTICAL_SCENARIO_IDS,
+                opponent_policy_ids=(),
+                promotion_threshold=0.95,
+                minimum_evaluation_episodes=64,
+            ),
+            CurriculumStage(
+                stage_id="predicate-strategic-foundations",
+                complexity=1,
+                scenario_kind="tactical",
+                scenario_ids=(
+                    "tactical:predicate_attack_min_4",
+                    "tactical:predicate_defense_border_3",
+                    "tactical:predicate_superstack_containment",
+                    "tactical:predicate_card_trade_timing",
+                    "tactical:predicate_continent_ease_hierarchy",
+                ),
+                opponent_policy_ids=(
+                    "random_legal",
+                    "expansionist",
+                ),
+                promotion_threshold=0.92,
+                minimum_evaluation_episodes=96,
+            ),
+            CurriculumStage(
+                stage_id="valid-intermediate-states",
+                complexity=2,
+                scenario_kind="intermediate",
+                scenario_ids=_INTERMEDIATE_SCENARIOS,
+                opponent_policy_ids=(
+                    "random_legal",
+                    "expansionist",
+                    "conservative_borders",
+                ),
+                promotion_threshold=0.65,
+                minimum_evaluation_episodes=128,
+            ),
+            CurriculumStage(
+                stage_id="complete-war1-rules",
+                complexity=3,
+                scenario_kind="full_game",
+                scenario_ids=_FULL_GAME_SCENARIOS,
+                opponent_policy_ids=(
+                    "random_legal",
+                    "expansionist",
+                    "conservative_borders",
+                    "objective_oriented",
+                    "continent_control",
+                    "opportunistic_elimination",
+                    "exact_probability_planner",
+                ),
+                promotion_threshold=None,
+                minimum_evaluation_episodes=128,
+            ),
+        )
+    )
+
+
 class CurriculumScheduler:
     """Advance stages only after a minimum-size mastery evaluation."""
 

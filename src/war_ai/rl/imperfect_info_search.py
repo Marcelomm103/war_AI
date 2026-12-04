@@ -146,6 +146,7 @@ class ISMCTSSearchConfig:
     c_puct: float = 1.25
     dirichlet_alpha: float = 0.0
     temperature: float = 0.0
+    use_predicate_soft_pruning: bool = False
     seed: int = 42
 
     def __post_init__(self) -> None:
@@ -567,6 +568,7 @@ def compute_action_priors_from_observation(
     *,
     model: WarArchitectureModel | None = None,
     encoders: dict[int, War1ObservationEncoder] | None = None,
+    use_predicate_soft_pruning: bool = False,
 ) -> dict[str, float]:
     """Compute prior probabilities over observation.legal_actions strictly from observation."""
     observation = _ensure_player_observation_only(observation)
@@ -577,7 +579,10 @@ def compute_action_priors_from_observation(
         return {canonical_action_key(actions[0]): 1.0}
 
     aec_obs = _player_observation_to_aec(observation, encoders=encoders)
-    partition = classify_legal_actions(aec_obs)
+    partition = classify_legal_actions(
+        aec_obs,
+        use_strategic_predicates=use_predicate_soft_pruning,
+    )
     intent_probs_by_token: dict[int, float] = {}
 
     if model is not None and len(partition.available_intents) > 1:
@@ -618,11 +623,18 @@ def compute_action_priors_from_observation(
         for tok in partition.available_intents:
             intent_probs_by_token[int(tok)] = uniform_intent_p
 
+    soft_masks: tuple[float, ...] | None = None
+    if use_predicate_soft_pruning:
+        from .predicates import compute_soft_predicate_action_mask
+
+        soft_masks = compute_soft_predicate_action_mask(observation)
+
     raw_scores: dict[str, float] = {}
     for intent_tok, action_indices in partition.action_indices_by_intent.items():
         intent_mass = intent_probs_by_token.get(int(intent_tok), 1.0)
         sub_weights = [
             _tactical_action_weight(observation, actions[idx])
+            * (soft_masks[idx] if soft_masks is not None else 1.0)
             for idx in action_indices
         ]
         sub_total = sum(sub_weights) or 1.0
@@ -848,6 +860,7 @@ class ISMCTSPOMCPPlanner:
                 observation,
                 model=self.model,
                 encoders=self._encoders,
+                use_predicate_soft_pruning=self.config.use_predicate_soft_pruning,
             )
             best_key = max(root_priors, key=lambda k: root_priors[k])
             best_idx, best_act = action_by_key[best_key]
@@ -976,6 +989,7 @@ class ISMCTSPOMCPPlanner:
                 player_obs,
                 model=self.model,
                 encoders=self._encoders,
+                use_predicate_soft_pruning=self.config.use_predicate_soft_pruning,
             )
             available_actions_by_key: dict[str, Action] = {}
             for act in actions:

@@ -289,6 +289,8 @@ def extract_player_observation_features(
 
 def classify_legal_actions(
     observation: War1AECObservation,
+    *,
+    use_strategic_predicates: bool = False,
 ) -> TacticalActionPartition:
     """Score legal actions from player-scoped state and group into intents."""
     player_observation = observation["engine_observation"]
@@ -307,7 +309,7 @@ def classify_legal_actions(
     }
     goals = _goal_territories(player_observation, territories)
     distance_to_goal = _distance_to_goals(goals)
-    scores = tuple(
+    base_scores = [
         evaluate_tactical_action(
             player_observation,
             action,
@@ -315,7 +317,27 @@ def classify_legal_actions(
             distance_to_goal,
         )
         for action in actions
-    )
+    ]
+    if use_strategic_predicates:
+        from .predicates import (
+            evaluate_action_predicates,
+            evaluate_strategic_priority_context,
+        )
+
+        ctx = evaluate_strategic_priority_context(player_observation)
+        scores = tuple(
+            base_s
+            + 2.5
+            * evaluate_action_predicates(
+                player_observation,
+                act,
+                action_index=idx,
+                context=ctx,
+            ).total_weighted_score
+            for idx, (act, base_s) in enumerate(zip(actions, base_scores, strict=True))
+        )
+    else:
+        scores = tuple(base_scores)
     best_score = max(scores)
     intents: list[int] = []
     by_intent: dict[int, list[int]] = {}

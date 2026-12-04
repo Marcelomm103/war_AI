@@ -29,6 +29,17 @@ def official_win_reward(
 class PotentialRewardShaper:
     """Potential based only on public state and the focal player's own objective."""
 
+    def __init__(
+        self,
+        *,
+        include_strategic_predicates: bool = False,
+        predicate_weight: float = 0.35,
+    ) -> None:
+        if not 0.0 <= predicate_weight <= 1.0:
+            raise ValueError("predicate_weight must be in [0.0, 1.0].")
+        self.include_strategic_predicates = bool(include_strategic_predicates)
+        self.predicate_weight = float(predicate_weight)
+
     def potential(self, observation: PlayerObservation) -> float:
         public_state = observation.public_state
         focal_player = next(
@@ -59,6 +70,15 @@ class PotentialRewardShaper:
         )
         if not 0.0 <= progress <= 1.0:
             raise ValueError("Objective progress must be within [0, 1].")
+        if self.include_strategic_predicates:
+            from .rl.predicates import compute_predicate_state_potential_bonus
+
+            pred_bonus = compute_predicate_state_potential_bonus(observation)
+            blended = (
+                (1.0 - self.predicate_weight) * progress
+                + self.predicate_weight * pred_bonus
+            )
+            return MAX_POTENTIAL * min(1.0, max(0.0, blended))
         return MAX_POTENTIAL * progress
 
     def transition_reward(
@@ -168,9 +188,20 @@ class PotentialRewardShaper:
         raise ValueError(f"Unsupported objective condition {condition!r}.")
 
 
+class PredicatePotentialRewardShaper(PotentialRewardShaper):
+    """PBRS reward shaper incorporating all Notas.md strategic predicates."""
+
+    def __init__(self, *, predicate_weight: float = 0.35) -> None:
+        super().__init__(
+            include_strategic_predicates=True,
+            predicate_weight=predicate_weight,
+        )
+
+
 __all__ = [
     "EPISODIC_GAMMA",
     "MAX_POTENTIAL",
     "PotentialRewardShaper",
+    "PredicatePotentialRewardShaper",
     "official_win_reward",
 ]

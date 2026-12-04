@@ -564,6 +564,8 @@ def build_scenario_engine_state(
             a_counts[t.owner_player_id] += t.army_count
 
     full_players: list[FullPlayerState] = []
+    used_obj_ids: set[str] = set()
+    fallback_pool = ("W1-OBJ-13", "W1-OBJ-12", "W1-OBJ-11", "W1-OBJ-10", "W1-OBJ-07", "W1-OBJ-08", "W1-OBJ-09")
     for i, bp in enumerate(base_state.players):
         pid = bp.public.player_id
         hand_cards: tuple[str, ...] = ()
@@ -587,6 +589,10 @@ def build_scenario_engine_state(
                 fallback_id = FALLBACK_OBJECTIVE_ID
         elif i == 1 and scenario_id == "outlier_cascade_elimination_hand_overflow":
             hand_cards = ("T07", "T08", "T09", "T10")
+
+        if obj_id in used_obj_ids:
+            obj_id = next(cand for cand in fallback_pool if cand not in used_obj_ids)
+        used_obj_ids.add(obj_id)
 
         full_players.append(
             FullPlayerState(
